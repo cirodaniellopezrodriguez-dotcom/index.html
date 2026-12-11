@@ -21,7 +21,6 @@ label{font-size:13px;color:#94a3b8}
 </style></head><body>
 <div id="off">Cargando modo offline...</div>
 <h2>TRABAJOS GENERALES - SIN INTERNET</h2>
-
 <div class="card" style="background:#312e81">
 <b>💰 MIS GANANCIAS GENERALES</b><br><br>
 <label>De fecha</label><input id="repDesde" type="date" oninput="calcReporte()">
@@ -37,13 +36,11 @@ label{font-size:13px;color:#94a3b8}
 <div class="small" id="detAnio"></div>
 </div>
 </div>
-
 <div class="card">
 <b>ELIGE CHAMBA:</b><br>
 <div id="listaChambas"></div>
 <button style="background:#a855f7;margin-top:8px" onclick="nuevaChamba()">+ AGREGAR OTRA CHAMBA</button>
 </div>
-
 <div class="card">
 Cliente / Trabajo:<input id="cliente" placeholder="Ej: Don Juan - Pintar cuarto" oninput="saveCalc()">
 <label>Fecha cotización</label><input id="fCot" type="date" oninput="saveCalc()">
@@ -99,13 +96,15 @@ if('serviceWorker' in navigator){
   const swCode = `self.addEventListener('install',e=>{e.waitUntil(caches.open('trabajos-v1').then(c=>c.addAll(['./','./index.html'])))}); self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{let cl=res.clone();caches.open('trabajos-v1').then(c=>c.put(e.request,cl));return res}).catch(()=>caches.match('./index.html'))))});`;
   navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode],{type:'text/javascript'}))).then(()=>{document.getElementById('off').innerText='✅ Lista para usar sin internet'; document.getElementById('off').style.background='#14532d';});
 }
-let chambas = JSON.parse(localStorage.getItem('trabajosV1')||'[]');
+const KEY_NEW='trabajos generales v1';
+const KEY_OLD='trabajosV1';
+let chambas = JSON.parse(localStorage.getItem(KEY_NEW) || localStorage.getItem(KEY_OLD) || '[]');
 if(chambas.length==0){ chambas=[nuevaObj('Chamba 1')]; }
 let idx=0;
 function nuevaObj(nombre){ return {nombre, cliente:'', cot:0, pct:30, fCot:'', fAnt:'', ant:0, gastos:[], abonos:[], terminada:false, fechaFin:''}; }
 function hoy(){ return new Date().toISOString().slice(0,10); }
 function cur(){ return chambas[idx]; }
-function save(){ localStorage.setItem('trabajosV1', JSON.stringify(chambas)); }
+function save(){ localStorage.setItem(KEY_NEW, JSON.stringify(chambas)); localStorage.setItem(KEY_OLD, JSON.stringify(chambas)); }
 function renderChambas(){
  document.getElementById('listaChambas').innerHTML = chambas.map((c,i)=>{
    let comp=c.gastos.filter(g=>g.comprado).reduce((s,g)=>s+g.m,0);
@@ -218,21 +217,4 @@ function toggleComprado(i){
  g.comprado=!g.comprado; render(); calc();
 }
 function editGasto(i){
- let g=cur().gastos[i];
- let nuevo=prompt('Nuevo monto para '+g.d+' (antes $'+g.m+'):', g.m);
- if(nuevo===null) return;
- let nm=+nuevo; if(!nm) return alert('Pon un número válido');
- let nd=prompt('Nuevo nombre:', g.d);
- if(nd) g.d=nd; g.m=nm;
- render(); calc();
-}
-function render(){
- document.getElementById('lista').innerHTML=cur().gastos.map((g,i)=>`<div class="row"><span>${g.f} - ${g.d} <span class="badge ${g.comprado?'comp':'est'}">${g.comprado?'COMPRADO':'ESTIMADO'}</span></span><span><b>$${g.m.toLocaleString()}</b><br><button class="btnMini" style="background:${g.comprado?'#334155':'#22c55e'}" onclick="toggleComprado(${i})">${g.comprado?'↩ Regresar a estimado':'✅ Ya lo compré'}</button> <span class="edit" onclick="editGasto(${i})">Editar</span> <span onclick="cur().gastos.splice(${i},1);render();calc()" style="color:red"> X</span></span></div>`).join('');
-}
-function renderAb(){
- document.getElementById('listaAb').innerHTML=cur().abonos.map((g,i)=>`<div class="row"><span>${g.f} - ${g.d}</span><b>$${g.m.toLocaleString()} <span onclick="cur().abonos.splice(${i},1);renderAb();calc()" style="color:red"> X</span></b></div>`).join('');
-}
-document.getElementById('abFecha').value=hoy(); document.getElementById('gFecha').value=hoy();
-document.getElementById('repDesde').value=new Date().getFullYear()+'-01-01'; document.getElementById('repHasta').value=hoy();
-loadCurrent();
-</script></body></html>
+ let g=cur().g
