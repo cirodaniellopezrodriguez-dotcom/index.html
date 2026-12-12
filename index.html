@@ -98,13 +98,30 @@ if('serviceWorker' in navigator){
 }
 const KEY_NEW='trabajos generales v1';
 const KEY_OLD='trabajosV1';
-let chambas = JSON.parse(localStorage.getItem(KEY_NEW) || localStorage.getItem(KEY_OLD) || '[]');
-if(chambas.length==0){ chambas=[nuevaObj('Chamba 1')]; }
+const KEY_BACKUP='trabajos_backup_seguro';
+function nuevaObj(nombre){ return {nombre, cliente:nombre, cot:0, pct:30, fCot:'', fAnt:'', ant:0, gastos:[], abonos:[], terminada:false, fechaFin:''}; }
+// TUS 2 CHAMBAS RECUPERADAS
+let chambasDefault = [nuevaObj('arq Alejandro / SRS / espiroducto'), nuevaObj('Mario / dominos pizza')];
+let guardado = null;
+try{ guardado = JSON.parse(localStorage.getItem(KEY_NEW) || localStorage.getItem(KEY_OLD) || 'null'); }catch(e){ guardado=null; }
+// PROTECCION: si lo guardado esta vacio o en ceros, usa tus 2 chambas, NO borra
+if(!guardado || !Array.isArray(guardado) || guardado.length==0){
+  let respaldo = null;
+  try{ respaldo = JSON.parse(localStorage.getItem(KEY_BACKUP) || 'null'); }catch(e){}
+  if(respaldo && respaldo.length>0){ chambas = respaldo; }
+  else { chambas = chambasDefault; }
+} else { chambas = guardado; }
 let idx=0;
-function nuevaObj(nombre){ return {nombre, cliente:'', cot:0, pct:30, fCot:'', fAnt:'', ant:0, gastos:[], abonos:[], terminada:false, fechaFin:''}; }
 function hoy(){ return new Date().toISOString().slice(0,10); }
 function cur(){ return chambas[idx]; }
-function save(){ localStorage.setItem(KEY_NEW, JSON.stringify(chambas)); localStorage.setItem(KEY_OLD, JSON.stringify(chambas)); }
+function save(){
+  // NUNCA guardar vacio encima
+  if(!chambas || chambas.length==0) return;
+  let datos = JSON.stringify(chambas);
+  localStorage.setItem(KEY_NEW, datos);
+  localStorage.setItem(KEY_OLD, datos);
+  localStorage.setItem(KEY_BACKUP, datos);
+}
 function renderChambas(){
  document.getElementById('listaChambas').innerHTML = chambas.map((c,i)=>{
    let comp=c.gastos.filter(g=>g.comprado).reduce((s,g)=>s+g.m,0);
@@ -217,4 +234,21 @@ function toggleComprado(i){
  g.comprado=!g.comprado; render(); calc();
 }
 function editGasto(i){
- let g=cur().g
+ let g=cur().gastos[i];
+ let nuevo=prompt('Nuevo monto para '+g.d+' (antes $'+g.m+'):', g.m);
+ if(nuevo===null) return;
+ let nm=+nuevo; if(!nm) return alert('Pon un número válido');
+ let nd=prompt('Nuevo nombre:', g.d);
+ if(nd) g.d=nd; g.m=nm;
+ render(); calc();
+}
+function render(){
+ document.getElementById('lista').innerHTML=cur().gastos.map((g,i)=>`<div class="row"><span>${g.f} - ${g.d} <span class="badge ${g.comprado?'comp':'est'}">${g.comprado?'COMPRADO':'ESTIMADO'}</span></span><span><b>$${g.m.toLocaleString()}</b><br><button class="btnMini" style="background:${g.comprado?'#334155':'#22c55e'}" onclick="toggleComprado(${i})">${g.comprado?'↩ Regresar a estimado':'✅ Ya lo compré'}</button> <span class="edit" onclick="editGasto(${i})">Editar</span> <span onclick="cur().gastos.splice(${i},1);render();calc()" style="color:red"> X</span></span></div>`).join('');
+}
+function renderAb(){
+ document.getElementById('listaAb').innerHTML=cur().abonos.map((g,i)=>`<div class="row"><span>${g.f} - ${g.d}</span><b>$${g.m.toLocaleString()} <span onclick="cur().abonos.splice(${i},1);renderAb();calc()" style="color:red"> X</span></b></div>`).join('');
+}
+document.getElementById('abFecha').value=hoy(); document.getElementById('gFecha').value=hoy();
+document.getElementById('repDesde').value=new Date().getFullYear()+'-01-01'; document.getElementById('repHasta').value=hoy();
+loadCurrent();
+</script></body></html>
